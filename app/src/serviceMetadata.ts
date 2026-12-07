@@ -1296,12 +1296,20 @@ export const serviceMetadata: Record<string, Partial<HarborService>> = {
         wikiUrl: `${wikiUrl}/2.3.103-Satellite-Rummage`,
         tooltip: 'Local semantic search over your text, images, documents, audio and video with EmbeddingGemma 2.',
     },
+    strata: {
+        name: 'Strata',
+        tags: [HST.backend, HST.api],
+        projectUrl: 'https://github.com/Niko1221/Strata',
+        logo: 'https://github.com/Niko1221.png?size=200',
+        wikiUrl: `${wikiUrl}/2.2.30-Backend-Strata`,
+        tooltip: 'Runs large mixture-of-experts models on consumer NVIDIA and AMD GPUs with OpenAI- and Anthropic-compatible APIs.',
+    },
     ds4: {
         name: 'DwarfStar (ds4)',
         tags: [HST.backend],
         projectUrl: 'https://github.com/antirez/ds4',
         logo: 'https://raw.githubusercontent.com/antirez/ds4/main/logo.svg',
-        wikiUrl: `${wikiUrl}/2.2.30-Backend-DwarfStar`,
+        wikiUrl: `${wikiUrl}/2.2.31-Backend-DwarfStar`,
         tooltip: 'Native inference engine by antirez for DeepSeek V4, GLM 5.x and Qwen4, tuned for Strix Halo, DGX Spark and Apple Silicon.',
     },
 };

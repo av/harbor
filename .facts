@@ -2364,8 +2364,8 @@
 - label: ds4 is registered as an OpenAI-compatible backend for dynamic integrations and harbor launch, and has webui and boost cross-files pointing at http://ds4:8000/v1
   command: rg -q "ds4: \{ url: .http://ds4:8000." routines/backendIntegration.ts && rg -q "unsloth-studio \| ds4\)" harbor.sh && rg -q "unsloth-studio ds4\"" harbor.sh && rg -q "http://ds4:8000/v1" services/webui/configs/config.ds4.json && rg -q "config.ds4.json" services/compose.x.webui.ds4.yml && rg -q "HARBOR_BOOST_OPENAI_URL_DS4=http://ds4:8000/v1" services/compose.x.boost.ds4.yml
   tags: [spec, ds4, implemented]
-- label: ds4 is documented as a backend (docs/2.2.30-Backend-DwarfStar.md) covering Strix Halo GPU memory requirements, and listed in the app metadata
-  command: test -f docs/2.2.30-Backend-DwarfStar.md && rg -q "Handle: .ds4." docs/2.2.30-Backend-DwarfStar.md && rg -q "gfx1151" docs/2.2.30-Backend-DwarfStar.md && rg -q "amdgpu.gttsize" docs/2.2.30-Backend-DwarfStar.md && rg -q "2.2.30-Backend-DwarfStar" app/src/serviceMetadata.ts
+- label: ds4 is documented as a backend (docs/2.2.31-Backend-DwarfStar.md) covering Strix Halo GPU memory requirements, and listed in the app metadata
+  command: test -f docs/2.2.31-Backend-DwarfStar.md && rg -q "Handle: .ds4." docs/2.2.31-Backend-DwarfStar.md && rg -q "gfx1151" docs/2.2.31-Backend-DwarfStar.md && rg -q "amdgpu.gttsize" docs/2.2.31-Backend-DwarfStar.md && rg -q "2.2.31-Backend-DwarfStar" app/src/serviceMetadata.ts
   tags: [spec, ds4, implemented]
 - label: [runtime: ds4 up] on Strix Halo (gfx1151) after harbor up ds4 the server lists qwen4-35b-a3b on /v1/models and a chat completion returns non-empty content
   command: u=$(./harbor.sh url ds4) && curl -sf "$u/v1/models" | jq -e ".data[].id" | grep -q qwen4 && curl -sf "$u/v1/chat/completions" -H "Content-Type: application/json" -d "{\"model\":\"qwen4-35b-a3b\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply with exactly: PONG\"}],\"max_tokens\":64,\"think\":false}" | jq -er ".choices[0].message.content | length > 0" >/dev/null
@@ -2377,5 +2377,35 @@
   command: docker run --rm --entrypoint grep "harbor-ds4:$(./harbor.sh config get ds4.version)-rocm$(./harbor.sh config get ds4.rocm.version)-$(./harbor.sh config get ds4.rocm.arch)" -qa 8d1ae90e /opt/rocm/core/lib/libhipblaslt.so.1
   tags: [spec, ds4, runtime, implemented]
 - label: ds4 defaults to --ctx 32768 --batched-session 4 so interleaved client requests (Open WebUI titles/tags/follow-ups) do not evict a chat's live KV cache, and the docs explain the memory/prefill trade-off
-  command: rg -q "^HARBOR_DS4_EXTRA_ARGS=\"--ctx 32768 --batched-session 4\"" services/ds4/default.env && rg -q "batched-session 4" docs/2.2.30-Backend-DwarfStar.md
+  command: rg -q "^HARBOR_DS4_EXTRA_ARGS=\"--ctx 32768 --batched-session 4\"" services/ds4/default.env && rg -q "batched-session 4" docs/2.2.31-Backend-DwarfStar.md
   tags: [spec, ds4, implemented]
+
+# strata
+- label: harbor up strata exposes Strata's OpenAI- and Anthropic-compatible API on configurable host port 35120 with unlimited locked memory, 2 GB shared memory, a two-minute stop grace period and no restart policy
+  command: ./harbor.sh eject --no-defaults strata 2>/dev/null | python3 -I -c 'import sys,yaml; s=yaml.safe_load(sys.stdin)["services"]["strata"]; p=s["ports"][0]; assert str(p["published"])=="35120" and p["target"]==8080, p; assert s["ulimits"]["memlock"]=={"soft":-1,"hard":-1}; assert s["stop_grace_period"] in ("2m","2m0s",120), s["stop_grace_period"]; assert "restart" not in s; print("ok")'
+  tags: [spec, strata, implemented]
+- label: Strata runs the published ghcr.io/niko1221/strata image whose flavor follows the GPU capability: the configurable NVIDIA flavor (cuda13) with all GPUs reserved, or the configurable ROCm flavor with /dev/kfd and /dev/dri
+  command: grep -q 'HARBOR_STRATA_NVIDIA_FLAVOR}' services/compose.strata.yml && grep -q 'driver: nvidia' services/compose.x.strata.nvidia.yml && grep -q 'HARBOR_STRATA_ROCM_FLAVOR}' services/compose.x.strata.rocm.yml && grep -q /dev/kfd services/compose.x.strata.rocm.yml && grep -q 'nvidia.com/gpu=all' services/compose.x.strata.cdi.yml
+  tags: [spec, strata, implemented]
+- label: Harbor generates a random per-install Strata API key on first CLI run, keeps it in strata.api_key and passes it to the container, so the API refuses requests without it
+  command: grep -q 'strata.api_key' harbor.sh && grep -q 'API_KEY=${HARBOR_STRATA_API_KEY}' services/compose.strata.yml
+  tags: [spec, strata, implemented]
+- label: Strata keeps models, presets, tuning and its key in a configurable workspace mounted at /data whose model folder is handed back to the host user before every start while Strata's private state stays owned by root, which Strata requires, and mounts Harbor's Hugging Face cache read-only at /hf-cache so already-downloaded GGUF snapshots can be served through strata.model_path
+  command: grep -q 'HARBOR_STRATA_WORKSPACE}:/data' services/compose.strata.yml && grep -q '/hf-cache:ro' services/compose.strata.yml && grep -q strata-init services/compose.strata.yml && test -f services/strata/workspace-init.sh
+  tags: [spec, strata, implemented]
+- label: Model family, model, model path, context, parallel requests, vision and tuning are set through harbor config and reach the container's launch settings
+  command: for k in FAMILY MODEL MODEL_PATH CONTEXT PARALLEL VISION TUNE; do grep -q "^HARBOR_STRATA_$k=" services/strata/default.env && grep -qF -- "- $k=\${HARBOR_STRATA_$k}" services/compose.strata.yml || { echo missing $k; exit 1; }; done
+  tags: [spec, strata, implemented]
+- label: Selecting webui and strata connects Open WebUI to Strata's API with the per-install key
+  command: grep -q 'http://strata:8080/v1' services/webui/configs/config.strata.json && grep -q 'HARBOR_STRATA_API_KEY' services/webui/configs/config.strata.json && grep -q config.strata.json services/compose.x.webui.strata.yml
+  tags: [spec, strata, implemented]
+- label: Selecting boost and strata registers Strata as a named Boost backend with the per-install key
+  command: grep -q 'HARBOR_BOOST_OPENAI_URL_STRATA=http://strata:8080/v1' services/compose.x.boost.strata.yml && grep -q 'HARBOR_BOOST_OPENAI_KEY_STRATA=${HARBOR_STRATA_API_KEY}' services/compose.x.boost.strata.yml
+  tags: [spec, strata, implemented]
+- label: Selecting traefik and strata routes HTTPS requests for the Strata subdomain to its API on port 8080
+  command: rg -q 'strata.loadbalancer.server.port=8080' services/compose.x.traefik.strata.yml
+  tags: [spec, strata, implemented]
+- label: The Strata catalog entry links its documentation, which covers GPU requirements, every strata config key, using existing GGUF files, the API key and a real chat completion request
+  command: grep -q '2.2.30-Backend-Strata' app/src/serviceMetadata.ts && test -f docs/2.2.30-Backend-Strata.md && for k in $(grep -oE '^HARBOR_STRATA_[A-Z_]+' services/strata/default.env); do grep -q "$k" docs/2.2.30-Backend-Strata.md || { echo missing $k; exit 1; }; done
+  tags: [spec, strata, implemented]
+- On a GPU host Strata serves a real chat completion, a streamed completion and a tool call over its OpenAI API from an existing Hugging Face GGUF snapshot, and Open WebUI answers a prompt through it @spec @strata @implemented
