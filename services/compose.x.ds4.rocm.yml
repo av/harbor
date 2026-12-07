@@ -1,0 +1,16 @@
+services:
+  ds4:
+    build:
+      args:
+        BUILD_IMAGE: ${HARBOR_DS4_IMAGE_ROCM}
+        RUNTIME_IMAGE: ${HARBOR_DS4_IMAGE_ROCM}
+        APT_SOURCE: ${HARBOR_DS4_ROCM_APT_SOURCE}
+        APT_KEY_URL: ${HARBOR_DS4_ROCM_APT_KEY_URL}
+        BUILD_PACKAGES: amdrocm-core-dev${HARBOR_DS4_ROCM_VERSION}-${HARBOR_DS4_ROCM_ARCH}
+        RUNTIME_PACKAGES: amdrocm-runtime${HARBOR_DS4_ROCM_VERSION} amdrocm-blas${HARBOR_DS4_ROCM_VERSION}-${HARBOR_DS4_ROCM_ARCH}
+        DS4_MAKE_TARGET: strix-halo
+        DS4_MAKE_ARGS: ROCM_ARCH=${HARBOR_DS4_ROCM_ARCH}
+    image: harbor-ds4:${HARBOR_DS4_VERSION}-rocm${HARBOR_DS4_ROCM_VERSION}-${HARBOR_DS4_ROCM_ARCH}
+    devices:
+      - /dev/kfd
+      - /dev/dri

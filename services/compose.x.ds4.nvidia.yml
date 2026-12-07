@@ -1,0 +1,16 @@
+services:
+  ds4:
+    build:
+      args:
+        BUILD_IMAGE: ${HARBOR_DS4_BUILD_IMAGE_NVIDIA}
+        RUNTIME_IMAGE: ${HARBOR_DS4_RUNTIME_IMAGE_NVIDIA}
+        DS4_MAKE_TARGET: cuda
+        DS4_MAKE_ARGS: CUDA_ARCH=${HARBOR_DS4_CUDA_ARCH}
+    image: harbor-ds4:${HARBOR_DS4_VERSION}-cuda-${HARBOR_DS4_CUDA_ARCH}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

@@ -2674,7 +2674,7 @@ run_run() {
 
 launch_backend_is_supported() {
     case "$1" in
-    ollama | llamacpp | ikllamacpp | prismml | vllm | dmr | mlx | omlx | rapidmlx | tabbyapi | mistralrs | sglang | lmdeploy | aphrodite | ktransformers | unsloth-studio)
+    ollama | llamacpp | ikllamacpp | prismml | vllm | dmr | mlx | omlx | rapidmlx | tabbyapi | mistralrs | sglang | lmdeploy | aphrodite | ktransformers | unsloth-studio | ds4)
         return 0
         ;;
     *)
@@ -2813,7 +2813,7 @@ launch_start_services() {
 }
 
 launch_supported_backends() {
-    echo "ollama llamacpp ikllamacpp prismml vllm dmr mlx omlx rapidmlx tabbyapi mistralrs sglang lmdeploy aphrodite ktransformers unsloth-studio"
+    echo "ollama llamacpp ikllamacpp prismml vllm dmr mlx omlx rapidmlx tabbyapi mistralrs sglang lmdeploy aphrodite ktransformers unsloth-studio ds4"
 }
 
 launch_supported_host_tools() {
@@ -12889,7 +12889,7 @@ run_modularmax_command() {
 # ========================================================================
 
 # Globals
-version="0.5.20"
+version="0.5.22"
 harbor_release_url="https://api.github.com/repos/av/harbor/releases/latest"
 delimiter="|"
 scramble_exit_code=42
@@ -13010,6 +13010,10 @@ if [ -z "$(env_manager --silent get beszel.user.password)" ]; then
 fi
 if [ -z "$(env_manager --silent get unsloth-studio.password)" ]; then
     env_manager --silent set unsloth-studio.password "$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | dd bs=1 count=16 2>/dev/null)"
+fi
+if [ -z "$(env_manager --silent get strata.api_key)" ]; then
+    # Before `harbor config update` the key is not in .env yet; skip the unknown-key warning
+    env_manager --silent set strata.api_key "sk-strata-$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | dd bs=1 count=32 2>/dev/null)" >/dev/null 2>&1
 fi
 read -r -a default_options <<< "$(env_manager get services.default | tr ';' ' ')"
 read -r -a default_tunnels <<< "$(env_manager get services.tunnels | tr ';' ' ')"
