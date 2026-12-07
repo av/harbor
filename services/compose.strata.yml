@@ -1,0 +1,49 @@
+services:
+  strata:
+    container_name: ${HARBOR_CONTAINER_PREFIX}.strata
+    image: ${HARBOR_STRATA_IMAGE}:${HARBOR_STRATA_VERSION}-${HARBOR_STRATA_NVIDIA_FLAVOR}
+    env_file:
+      - ./.env
+      - ./services/strata/override.env
+    environment:
+      - API_KEY=${HARBOR_STRATA_API_KEY}
+      - FAMILY=${HARBOR_STRATA_FAMILY}
+      - MODEL=${HARBOR_STRATA_MODEL}
+      - MODEL_PATH=${HARBOR_STRATA_MODEL_PATH}
+      - CONTEXT=${HARBOR_STRATA_CONTEXT}
+      - PARALLEL=${HARBOR_STRATA_PARALLEL}
+      - VISION=${HARBOR_STRATA_VISION}
+      - TUNE=${HARBOR_STRATA_TUNE}
+    ports:
+      - ${HARBOR_STRATA_HOST_PORT}:8080
+    volumes:
+      - ${HARBOR_STRATA_WORKSPACE}:/data
+      - ${HARBOR_HF_CACHE:-./services/strata/.hf-cache}:/hf-cache:ro
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    shm_size: 2gb
+    # The engine drains and unloads tens of GB on stop
+    stop_grace_period: 2m
+    depends_on:
+      strata-init:
+        condition: service_completed_successfully
+    networks:
+      - harbor-network
+
+  strata-init:
+    container_name: ${HARBOR_CONTAINER_PREFIX}.strata-init
+    image: alpine:3.20
+    env_file:
+      - ./.env
+      - ./services/strata/override.env
+    environment:
+      TARGET_UID: ${HARBOR_USER_ID}
+      TARGET_GID: ${HARBOR_GROUP_ID}
+    entrypoint: ["/bin/sh", "/init.sh"]
+    volumes:
+      - ./services/strata/workspace-init.sh:/init.sh:ro
+      - ${HARBOR_STRATA_WORKSPACE}:/workspace
+    networks:
+      - harbor-network
