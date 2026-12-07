@@ -52,6 +52,7 @@ export const OPENAI_COMPATIBLE_BACKENDS: Record<string, BackendInfo> = {
   aphrodite: { url: 'http://aphrodite:2242', name: 'Aphrodite' },
   ktransformers: { url: 'http://ktransformers:8088', name: 'KTransformers' },
   'unsloth-studio': { url: 'http://unsloth-studio:8000', name: 'Unsloth Studio' },
+  ds4: { url: 'http://ds4:8000', name: 'DwarfStar (ds4)' },
 };
 
 /** Maps backend service names to their Harbor config model keys. */
