@@ -12858,6 +12858,10 @@ fi
 if [ -z "$(env_manager --silent get unsloth-studio.password)" ]; then
     env_manager --silent set unsloth-studio.password "$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | dd bs=1 count=16 2>/dev/null)"
 fi
+if [ -z "$(env_manager --silent get strata.api_key)" ]; then
+    # Before `harbor config update` the key is not in .env yet; skip the unknown-key warning
+    env_manager --silent set strata.api_key "sk-strata-$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | dd bs=1 count=32 2>/dev/null)" >/dev/null 2>&1
+fi
 read -r -a default_options <<< "$(env_manager get services.default | tr ';' ' ')"
 read -r -a default_tunnels <<< "$(env_manager get services.tunnels | tr ';' ' ')"
 read -r -a default_capabilities <<< "$(env_manager get capabilities.default | tr ';' ' ')"

@@ -1,0 +1,6 @@
+services:
+  strata:
+    image: ${HARBOR_STRATA_IMAGE}:${HARBOR_STRATA_VERSION}-${HARBOR_STRATA_ROCM_FLAVOR}
+    devices:
+      - /dev/kfd
+      - /dev/dri
