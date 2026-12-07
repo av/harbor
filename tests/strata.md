@@ -44,3 +44,7 @@ AMD Ryzen AI Max (Strix Halo, gfx1151), 128 GB, image `0.2.28-rocm-gfx1151` (eng
 - PASS: Open WebUI answered through Strata. Boost listed six module models and `eli5` answered.
 - Speed against Harbor's `llamacpp` (`server-rocm`) on the same file, one request, thinking off: generation 55.7 vs 51.0 tokens/s, prompt reading of 7,030 tokens 715 vs 1,121 tokens/s.
 - Without a GPU the `cuda13` image stops with exit 3 and says the engine does not match the card.
+
+NVIDIA L4 24 GB on Modal (driver 620), image `0.2.28-cuda13`, same model downloaded by Strata (22.9 GB). The image was run directly, not through Harbor's compose, because no NVIDIA host was reachable:
+
+- PASS: serving 270 s after start including the download, 401 without the key, chat `391`, tool call `get_weather({"city":"Warsaw"})`, generation 76.3 tokens/s, clean stop with exit 0.
