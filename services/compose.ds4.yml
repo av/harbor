@@ -1,0 +1,32 @@
+services:
+  ds4:
+    build:
+      context: ./services/ds4
+      dockerfile: Dockerfile
+      args:
+        DS4_REF: ${HARBOR_DS4_VERSION}
+        BUILD_IMAGE: ${HARBOR_DS4_IMAGE_CPU}
+        RUNTIME_IMAGE: ${HARBOR_DS4_IMAGE_CPU}
+        DS4_MAKE_TARGET: cpu
+    image: harbor-ds4:${HARBOR_DS4_VERSION}-cpu
+    container_name: ${HARBOR_CONTAINER_PREFIX}.ds4
+    env_file:
+      - ./.env
+      - ./services/ds4/override.env
+    environment:
+      - DS4_MODEL=${HARBOR_DS4_MODEL}
+    volumes:
+      - ${HARBOR_HF_CACHE}:/root/.cache/huggingface
+      - ${HARBOR_DS4_WORKSPACE}:/data
+    ports:
+      - ${HARBOR_DS4_HOST_PORT}:8000
+    command: ${HARBOR_DS4_EXTRA_ARGS}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8000/v1/models >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      # First start downloads the model into the HF cache
+      start_period: 30m
+    networks:
+      - harbor-network
