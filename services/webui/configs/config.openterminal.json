@@ -1,5 +1,5 @@
 {
-  "terminal_server": {
+  "machines": {
     "connections": [
       {
         "id": "openterminal",
