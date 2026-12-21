@@ -1,0 +1,45 @@
+services:
+  gufo:
+    container_name: ${HARBOR_CONTAINER_PREFIX}.gufo
+    image: ${HARBOR_GUFO_IMAGE}:${HARBOR_GUFO_VERSION}
+    # Root reaches /dev/kfd and /dev/dri whatever groups own them on the host;
+    # start.sh hands the workspace back to the host user
+    user: "0:0"
+    entrypoint: ["/bin/bash", "/start.sh"]
+    env_file:
+      - ./.env
+      - ./services/gufo/override.env
+    environment:
+      - GUFO_MODEL=${HARBOR_GUFO_MODEL}
+      - GUFO_SERVED_MODEL_NAME=${HARBOR_GUFO_SERVED_MODEL_NAME}
+      - GUFO_CONTEXT=${HARBOR_GUFO_CONTEXT}
+      - GUFO_SPECULATIVE=${HARBOR_GUFO_SPECULATIVE}
+      - GUFO_EXTRA_ARGS=${HARBOR_GUFO_EXTRA_ARGS}
+      - GUFO_MODELS_DIR=/data/models
+      - XDG_DATA_HOME=/data
+      - TARGET_UID=${HARBOR_USER_ID}
+      - TARGET_GID=${HARBOR_GROUP_ID}
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - ${HARBOR_GUFO_HOST_PORT}:8080
+    volumes:
+      - ./services/gufo/start.sh:/start.sh:ro
+      - ${HARBOR_GUFO_WORKSPACE}:/data
+      - ${HARBOR_HF_CACHE}:/hf-cache:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      # First start downloads the model, about 60 GB for Mistral 5 Nano
+      start_period: 60m
+    # The engine unloads tens of GB on stop
+    stop_grace_period: 2m
+    networks:
+      - harbor-network

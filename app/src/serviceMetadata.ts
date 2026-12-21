@@ -1312,4 +1312,12 @@ export const serviceMetadata: Record<string, Partial<HarborService>> = {
         wikiUrl: `${wikiUrl}/2.2.31-Backend-DwarfStar`,
         tooltip: 'Native inference engine by antirez for DeepSeek V4, GLM 5.x and Qwen4, tuned for Strix Halo, DGX Spark and Apple Silicon.',
     },
+    gufo: {
+        name: 'gufo',
+        tags: [HST.backend, HST.api],
+        projectUrl: 'https://github.com/gufo-org/gufo',
+        logo: 'https://www.google.com/s2/favicons?domain=gufo.blog&sz=128',
+        wikiUrl: `${wikiUrl}/2.2.32-Backend-gufo`,
+        tooltip: 'AI engine for AMD Ryzen AI (Strix Halo, Strix Point) with native support for Mistral 5 Nano, Qwen4 and DeepSeek V4.1 Flash.',
+    },
 };
