@@ -2409,3 +2409,36 @@
   command: grep -q '2.2.30-Backend-Strata' app/src/serviceMetadata.ts && test -f docs/2.2.30-Backend-Strata.md && for k in $(grep -oE '^HARBOR_STRATA_[A-Z_]+' services/strata/default.env); do grep -q "$k" docs/2.2.30-Backend-Strata.md || { echo missing $k; exit 1; }; done
   tags: [spec, strata, implemented]
 - On a GPU host Strata serves a real chat completion, a streamed completion and a tool call over its OpenAI API from an existing Hugging Face GGUF snapshot, and Open WebUI answers a prompt through it @spec @strata @implemented
+
+# gufo
+- label: harbor up gufo exposes gufo's OpenAI-compatible API on configurable host port 35130 with /dev/kfd and /dev/dri, unlimited locked memory, a two-minute stop grace period, a /ready healthcheck that allows an hour for the first download and no restart policy
+  command: ./harbor.sh eject --no-defaults gufo 2>/dev/null | python3 -I -c 'import sys,yaml; s=yaml.safe_load(sys.stdin)["services"]["gufo"]; p=s["ports"][0]; assert str(p["published"])=="35130" and p["target"]==8080, p; d=" ".join(x if isinstance(x,str) else x.get("source","") for x in s["devices"]); assert "/dev/kfd" in d and "/dev/dri" in d, d; assert s["ulimits"]["memlock"]=={"soft":-1,"hard":-1}; assert s["stop_grace_period"] in ("2m","2m0s",120); assert "/ready" in " ".join(s["healthcheck"]["test"]); assert "restart" not in s; print("ok")'
+  tags: [spec, gufo, implemented]
+- label: gufo runs the published ghcr.io/gufo-org/toolboxes/gufo-runtime image pinned to a release version, not latest or edge
+  command: grep -q '^HARBOR_GUFO_IMAGE="ghcr.io/gufo-org/toolboxes/gufo-runtime"' services/gufo/default.env && grep -qE '^HARBOR_GUFO_VERSION="[0-9]+\.[0-9]+\.[0-9]+"' services/gufo/default.env && grep -q 'HARBOR_GUFO_IMAGE}:${HARBOR_GUFO_VERSION}' services/compose.gufo.yml
+  tags: [spec, gufo, implemented]
+- label: gufo.model defaults to Mistral 5 Nano (nemochonk-nano-95b-a7b-q4); a gufo model ID is installed into the workspace on first start and reused on later starts, and a container path to a GGUF file is served as is
+  command: grep -q '^HARBOR_GUFO_MODEL="nemochonk-nano-95b-a7b-q4"' services/gufo/default.env && grep -q 'gufo model install' services/gufo/start.sh
+  tags: [spec, gufo, implemented]
+- label: The companions an installed model ships with, such as Mistral 5 Nano's MTP layer and vision projector, are passed to gufo serve automatically, and gufo.speculative off turns draft decoding off
+  command: grep -q installed.json services/gufo/start.sh && grep -q -- '--speculative' services/gufo/start.sh && grep -q '^HARBOR_GUFO_SPECULATIVE=' services/gufo/default.env
+  tags: [spec, gufo, implemented]
+- label: gufo keeps models and extensions in a configurable workspace mounted at /data that is handed back to the host user on every start, and mounts Harbor's Hugging Face cache read-only at /hf-cache so GGUF files there can be served by path
+  command: grep -q 'HARBOR_GUFO_WORKSPACE}:/data' services/compose.gufo.yml && grep -q '/hf-cache:ro' services/compose.gufo.yml && grep -q chown services/gufo/start.sh
+  tags: [spec, gufo, implemented]
+- label: Model, served model name, context, speculative mode and extra serve arguments are set through harbor config and reach gufo serve
+  command: for k in MODEL SERVED_MODEL_NAME CONTEXT SPECULATIVE EXTRA_ARGS; do grep -q "^HARBOR_GUFO_$k=" services/gufo/default.env && grep -qF "\${HARBOR_GUFO_$k}" services/compose.gufo.yml || { echo missing $k; exit 1; }; done
+  tags: [spec, gufo, implemented]
+- label: Selecting webui and gufo connects Open WebUI to gufo's API
+  command: grep -q 'http://gufo:8080/v1' services/webui/configs/config.gufo.json && grep -q config.gufo.json services/compose.x.webui.gufo.yml
+  tags: [spec, gufo, implemented]
+- label: Selecting boost and gufo registers gufo as a named Boost backend
+  command: grep -q 'HARBOR_BOOST_OPENAI_URL_GUFO=http://gufo:8080/v1' services/compose.x.boost.gufo.yml
+  tags: [spec, gufo, implemented]
+- label: Selecting traefik and gufo routes HTTPS requests for the gufo subdomain to its API on port 8080
+  command: rg -q 'gufo.loadbalancer.server.port=8080' services/compose.x.traefik.gufo.yml
+  tags: [spec, gufo, implemented]
+- label: The gufo catalog entry links its documentation, which covers the Ryzen AI host requirements, every gufo config key, running Mistral 5 Nano, the measured speed on Strix Halo and a real chat completion request
+  command: grep -q '2.2.32-Backend-gufo' app/src/serviceMetadata.ts && test -f docs/2.2.32-Backend-gufo.md && grep -q 'nemochonk-nano-95b-a7b-q4' docs/2.2.32-Backend-gufo.md && for k in $(grep -oE '^HARBOR_GUFO_[A-Z_]+' services/gufo/default.env); do grep -q "$k" docs/2.2.32-Backend-gufo.md || { echo missing $k; exit 1; }; done
+  tags: [spec, gufo, implemented]
+- On a Strix Halo host gufo serves Mistral 5 Nano with a correct chat completion, a streamed completion, a tool call and an image request, restarts without downloading again, releases GPU memory on stop, and Open WebUI answers a prompt through it @spec @gufo @implemented
