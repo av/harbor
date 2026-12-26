@@ -1,6 +1,6 @@
-"""Integration tests for UberLLM via boost's OpenAI-compatible proxy.
+"""Integration tests for MartLLM via boost's OpenAI-compatible proxy.
 
-Requires UBERLLM_API_KEY environment variable to be set.
+Requires MARTLLM_API_KEY environment variable to be set.
 """
 
 import os
@@ -12,18 +12,18 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-UBERLLM_API_KEY = os.environ.get('UBERLLM_API_KEY', '')
-UBERLLM_BASE_URL = 'https://api.uberllm.dev/v1'
+MARTLLM_API_KEY = os.environ.get('MARTLLM_API_KEY', '')
+MARTLLM_BASE_URL = 'https://api.martllm.com/v1'
 
 
-@unittest.skipUnless(UBERLLM_API_KEY, 'UBERLLM_API_KEY not set')
-class TestUberLLMIntegration(unittest.TestCase):
-    """Integration tests verifying UberLLM API connectivity."""
+@unittest.skipUnless(MARTLLM_API_KEY, 'MARTLLM_API_KEY not set')
+class TestMartLLMIntegration(unittest.TestCase):
+    """Integration tests verifying MartLLM API connectivity."""
 
     def _get(self, path):
         req = urllib.request.Request(
-            f'{UBERLLM_BASE_URL}{path}',
-            headers={'Authorization': f'Bearer {UBERLLM_API_KEY}'},
+            f'{MARTLLM_BASE_URL}{path}',
+            headers={'Authorization': f'Bearer {MARTLLM_API_KEY}'},
         )
         return json.loads(urllib.request.urlopen(req, timeout=30).read())
 
@@ -39,10 +39,10 @@ class TestUberLLMIntegration(unittest.TestCase):
             'max_tokens': 20,
         }).encode()
         req = urllib.request.Request(
-            f'{UBERLLM_BASE_URL}/chat/completions',
+            f'{MARTLLM_BASE_URL}/chat/completions',
             data=body,
             headers={
-                'Authorization': f'Bearer {UBERLLM_API_KEY}',
+                'Authorization': f'Bearer {MARTLLM_API_KEY}',
                 'Content-Type': 'application/json',
             },
         )
@@ -50,15 +50,15 @@ class TestUberLLMIntegration(unittest.TestCase):
         content = resp['choices'][0]['message']['content']
         self.assertTrue(len(content) > 0)
 
-    def test_boost_auto_registers_uberllm(self):
+    def test_boost_auto_registers_martllm(self):
         env = os.environ.copy()
-        env['HARBOR_UBERLLM_API_KEY'] = UBERLLM_API_KEY
+        env['HARBOR_MARTLLM_API_KEY'] = MARTLLM_API_KEY
         with patch.dict(os.environ, env, clear=True):
             if 'config' in sys.modules:
                 del sys.modules['config']
             import config
 
-            self.assertIn(UBERLLM_BASE_URL, config.BOOST_APIS)
+            self.assertIn(MARTLLM_BASE_URL, config.BOOST_APIS)
 
 
 if __name__ == '__main__':
