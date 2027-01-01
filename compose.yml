@@ -6,3 +6,10 @@
 networks:
   harbor-network:
     external: false
+    driver: bridge
+    driver_opts:
+      # Published ports bind to the configured address (127.0.0.1 by default).
+      # The fallback keeps .env files without the key (installs that have not
+      # been updated yet) on the previous 0.0.0.0 binding instead of an empty,
+      # invalid IP.
+      com.docker.network.bridge.host_binding_ipv4: ${HARBOR_HOST_BIND_ADDRESS:-0.0.0.0}

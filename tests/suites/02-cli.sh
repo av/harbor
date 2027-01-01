@@ -96,6 +96,14 @@ assert_match "config search ollama"  'ollama\.' harbor config search ollama
 assert_ok    "config update (1st)"   harbor config update
 assert_ok    "config update (2nd)"   harbor config update
 
+# 5b. Network bind address — fresh installs bind published ports to loopback
+#     by default; `harbor config set host.bind_address` switches it (#231).
+assert_match "config get host.bind_address default"    '^127\.0\.0\.1$' harbor config get host.bind_address
+assert_ok    "config set host.bind_address"            harbor config set host.bind_address 0.0.0.0
+assert_match "config get host.bind_address (set)"      '^0\.0\.0\.0$'   harbor config get host.bind_address
+assert_ok    "config set host.bind_address restore"    harbor config set host.bind_address 127.0.0.1
+assert_match "config get host.bind_address (restored)" '^127\.0\.0\.1$' harbor config get host.bind_address
+
 # 6. Service env reads + writes against a known service (ollama is a default).
 #    `harbor env ollama` lists overrides in services/ollama/override.env.
 assert_ok    "env ollama (list)"     harbor env ollama

@@ -6482,8 +6482,17 @@ merge_default_env_files() {
         return 1
     fi
 
+    # Merging defaults into the live .env of an existing install must not
+    # silently change behaviour whose default changed (see
+    # legacy_default_env_line). Profiles and other merge targets use the
+    # current defaults as-is.
+    local legacy_defaults=false
+    if [[ "$target_file" == ".env" ]]; then
+        legacy_defaults=true
+    fi
+
     local merge_rc=0
-    merge_env_files "$combined" "$target_file" "default configuration" || merge_rc=$?
+    merge_env_files "$combined" "$target_file" "default configuration" "$legacy_defaults" || merge_rc=$?
     rm -f "$combined" 2>/dev/null
     return $merge_rc
 }
@@ -6523,12 +6532,30 @@ reset_env_file() {
     fi
 }
 
+# Pre-change value for keys whose default changed in a way that would alter
+# existing installs. When defaults are merged into an existing .env that never
+# had the key, this value is seeded instead of the new default so upgrading
+# does not silently change behaviour. Fresh installs copy the default profile
+# directly (ensure_env_file) and get the new default.
+legacy_default_env_line() {
+    case "$1" in
+        HARBOR_HOST_BIND_ADDRESS)
+            # Loopback binding is the default for new installs (#231); existing
+            # networks stay LAN-accessible until the user opts in.
+            echo 'HARBOR_HOST_BIND_ADDRESS="0.0.0.0"'
+            ;;
+    esac
+}
+
 merge_env_files() {
     local default_file=$1
     local target_file=$2
     # Optional display name for logs — callers merging a temporary combined
     # defaults file pass a human-readable label instead of the temp path.
     local source_label=${3:-}
+    # When true, keys handled by legacy_default_env_line keep their pre-change
+    # value for an existing target that does not define them yet.
+    local legacy_defaults=${4:-false}
 
     if [ -z "$default_file" ]; then
         default_file=$default_profile
@@ -6574,6 +6601,9 @@ merge_env_files() {
     # Variable to track repeated lines
     local prev_line=""
     local repeat_count=0
+    # Key seeded with its pre-change value, for the upgrade notice below
+    local legacy_seeded=""
+    local legacy_line=""
 
     # Read default file line by line and merge with target
     while IFS= read -r line || [[ -n "$line" ]]; do
@@ -6610,8 +6640,18 @@ merge_env_files() {
                     # Use head -1 to avoid duplicating keys if target has multiple entries
                     grep "^${var_name}=" "$target_file" | head -1 >>"$temp_file"
                 else
-                    # If the variable doesn't exist in target, add the new line
-                    echo "$line" >>"$temp_file"
+                    # If the variable doesn't exist in target, add the new line,
+                    # unless it has a legacy value for existing installs
+                    legacy_line=""
+                    if [[ "$legacy_defaults" == "true" ]]; then
+                        legacy_line=$(legacy_default_env_line "$var_name")
+                    fi
+                    if [[ -n "$legacy_line" ]]; then
+                        echo "$legacy_line" >>"$temp_file"
+                        legacy_seeded="$var_name"
+                    else
+                        echo "$line" >>"$temp_file"
+                    fi
                 fi
             else
                 # For comments or other content, add the new line as is
@@ -6661,6 +6701,11 @@ merge_env_files() {
     trap - RETURN
 
     log_info "Merged content from $source_label into $target_file, preserving order and structure"
+
+    if [[ -n "$legacy_seeded" ]]; then
+        log_warn "Existing install: kept the previous LAN port binding ($legacy_seeded=0.0.0.0)."
+        log_warn "New installs bind published ports to 127.0.0.1 by default. To switch: harbor config set host.bind_address 127.0.0.1"
+    fi
 }
 
 execute_and_process() {
