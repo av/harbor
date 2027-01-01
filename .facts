@@ -202,6 +202,11 @@
   command: d=$(mktemp -d) && mkdir -p "$d/profiles" && cp profiles/default.env "$d/profiles/" && for f in services/*/default.env; do mkdir -p "$d/$(dirname "$f")" && cp "$f" "$d/$f"; done && cp harbor.sh "$d/" && : > "$d/.env" && for c in "ls" "ls -a" "defaults" "config get history.file"; do HARBOR_HOME="$d" "$d/harbor.sh" $c >/dev/null 2>&1 & done; wait; keys=$(grep -c "=" "$d/.env"); dupes=$(grep -v "^[[:space:]]*#" "$d/.env" | grep "=" | sed "s/=.*//" | sort | uniq -d); port=$(HARBOR_HOME="$d" "$d/harbor.sh" config get chandra.host_port 2>/dev/null | tail -1); rm -rf "$d"; test "$keys" -ge 50 && test -z "$dupes" && test "$port" = 35080 && test "$(grep -c HARBOR_CHANDRA profiles/default.env)" -eq 0
   tags: [config, svc-defaults, implemented]
 
+## network
+- label: Harbor binds published service ports to 127.0.0.1 by default on newly created networks; host.bind_address switches it (0.0.0.0 for LAN), .env files without the key fall back to 0.0.0.0 in compose.yml, and merging defaults into an existing .env keeps 0.0.0.0 with an upgrade notice while fresh installs get 127.0.0.1
+  command: bash tests/network-bind-address.sh
+  tags: [network, issue-231, spec, implemented]
+
 ## down
 - label: harbor down <service> and harbor restart <service> touch only the named services and their <service>-* companions: down uses compose stop + rm -f (never a project-wide down --remove-orphans) and restart brings the set back with an explicitly named up, so unrelated running services are never stopped or recreated
   command: bash -c 'd=$(mktemp -d); export L=$(mktemp); printf "%s\n" "#!/usr/bin/env bash" "case \"\$*\" in *\"compose version\"*) echo v2.30.0; exit 0;; *\"config --services\"*) printf \"ollama\nboost\n\"; exit 0;; *\"compose ps\"*) echo ollama; exit 0;; esac" "[ \"\$1\" = compose ] && printf \"%s\n\" \"\$*\" >> \"\$L\"" "exit 0" > "$d/docker"; chmod +x "$d/docker"; export HARBOR_LEGACY_CLI=true HARBOR_CAPABILITIES_AUTODETECT=false PATH="$d:$PATH"; ./harbor.sh down boost >/dev/null 2>&1 && ./harbor.sh restart boost >/dev/null 2>&1 && grep -q -- " stop --timeout 10 boost$" "$L" && grep -q -- " rm -f boost$" "$L" && grep -q -- " up -d --wait boost$" "$L" && ! grep -q -- "--remove-orphans" "$L" && ! grep -Eq -- " (stop|rm -f|up -d --wait) .*(ollama|webui|llamacpp)" "$L"'
